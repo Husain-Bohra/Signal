@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Signal — Your daily digest of the best content from HackerNews, Reddit, and YouTube. Finite, ranked, no algorithm.">
+    <title>Signal — Daily Digest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600&family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ───────────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-card: #1a1a1a;
+            --bg-card-hover: #222222;
+            --bg-hero: #161616;
+            --text-primary: #e8e4dd;
+            --text-secondary: #9a9590;
+            --text-muted: #5c5854;
+            --text-rank: #2a2825;
+            --border: #2a2724;
+            --border-hover: #3d3933;
+            --accent-warm: #c8a96e;
+            --accent-dim: rgba(200, 169, 110, 0.12);
+
+            --hn-color: #ff6600;
+            --reddit-color: #ff4500;
+            --youtube-color: #c0392b;
+
+            --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* ── Header / Masthead ──────────────────────────────────────── */
+        .masthead {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 3rem 2rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .masthead-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .masthead h1 {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 3rem;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .masthead-date {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .masthead-rule {
+            display: block;
+            width: 100%;
+            border: none;
+            border-top: 3px double var(--border);
+            margin-top: 1rem;
+        }
+
+        .masthead-tagline {
+            font-family: var(--font-display);
+            font-style: italic;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-top: 0.75rem;
+            letter-spacing: 0.01em;
+        }
+
+        /* ── Status Bar ─────────────────────────────────────────────── */
+        .status-bar {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0.75rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .status-sources {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .source-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .source-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        #refresh-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 0.3rem 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #refresh-btn:hover {
+            border-color: var(--accent-warm);
+            color: var(--accent-warm);
+        }
+
+        #refresh-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* ── Main Content ───────────────────────────────────────────── */
+        .digest-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* ── Hero Section (Top 2) ──────────────────────────────────── */
+        .hero-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-card {
+            background: var(--bg-hero);
+            border: 1px solid var(--border);
+            padding: 2.5rem 2rem 2rem;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+
+        .hero-card:hover {
+            border-color: var(--border-hover);
+            background-color: var(--bg-card-hover);
+        }
+
+        .hero-rank {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 8rem;
+            line-height: 1;
+            color: var(--text-rank);
+            position: absolute;
+            top: -0.5rem;
+            right: 1rem;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .hero-source {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+            display: inline-block;
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.65rem;
+            line-height: 1.25;
+            color: var(--text-primary);
+            position: relative;
+            z-index: 1;
+            transition: color 0.2s ease;
+        }
+
+        .hero-title:hover {
+            color: var(--accent-warm);
+        }
+
+        .hero-meta {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 1rem;
+            letter-spacing: 0.02em;
+        }
+
+        /* ── Secondary Hero (Item 3) ───────────────────────────────── */
+        .secondary-hero {
+            background: var(--bg-hero);
+            border: 1px solid var(--border);
+            padding: 1.75rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+
+        .secondary-hero:hover {
+            border-color: var(--border-hover);
+            background-color: var(--bg-card-hover);
+        }
+
+        .secondary-rank {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 4rem;
+            line-height: 1;
+            color: var(--text-rank);
+            flex-shrink: 0;
+        }
+
+        .secondary-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .secondary-source {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.4rem;
+        }
+
+        .secondary-title {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.3rem;
+            line-height: 1.3;
+            color: var(--text-primary);
+            transition: color 0.2s ease;
+        }
+
+        .secondary-title:hover {
+            color: var(--accent-warm);
+        }
+
+        .secondary-meta {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        /* ── Section Divider ────────────────────────────────────────── */
+        .section-divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 0 0 2rem;
+        }
+
+        .section-label {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 1.25rem;
+        }
+
+        /* ── Card Grid (Items 4–30) ─────────────────────────────────── */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .card {
+            background: var(--bg-card);
+            padding: 1.25rem 1.15rem;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.25s ease;
+        }
+
+        .card:hover {
+            background-color: var(--bg-card-hover);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: baseline;
+            gap: 0.6rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .card-rank {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: var(--text-rank);
+            line-height: 1;
+            flex-shrink: 0;
+            min-width: 1.5rem;
+        }
+
+        .card-source {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.95rem;
+            line-height: 1.35;
+            color: var(--text-primary);
+            flex: 1;
+            transition: color 0.2s ease;
+        }
+
+        .card-title:hover {
+            color: var(--accent-warm);
+        }
+
+        .card-meta {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-top: 0.75rem;
+            letter-spacing: 0.02em;
+        }
+
+        /* ── Read State ─────────────────────────────────────────────── */
+        .card.is-read,
+        .hero-card.is-read,
+        .secondary-hero.is-read {
+            opacity: 0.45;
+        }
+
+        .card.is-read:hover,
+        .hero-card.is-read:hover,
+        .secondary-hero.is-read:hover {
+            opacity: 0.7;
+        }
+
+        /* ── Source Colors ──────────────────────────────────────────── */
+        .source--hackernews { color: var(--hn-color); }
+        .source--reddit { color: var(--reddit-color); }
+        .source--youtube { color: var(--youtube-color); }
+
+        .dot--hackernews { background-color: var(--hn-color); }
+        .dot--reddit { background-color: var(--reddit-color); }
+        .dot--youtube { background-color: var(--youtube-color); }
+
+        /* ── Loading State ──────────────────────────────────────────── */
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 50vh;
+            gap: 1.5rem;
+        }
+
+        .loading-text {
+            font-family: var(--font-display);
+            font-style: italic;
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+        }
+
+        .loading-subtext {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+        }
+
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%   { content: ''; }
+            25%  { content: '.'; }
+            50%  { content: '..'; }
+            75%  { content: '...'; }
+            100% { content: ''; }
+        }
+
+        /* ── Error State ────────────────────────────────────────────── */
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 50vh;
+            gap: 1rem;
+        }
+
+        .error-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .error-detail {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            max-width: 500px;
+            text-align: center;
+        }
+
+        #error-retry-btn {
+            margin-top: 1rem;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 0.5rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #error-retry-btn:hover {
+            border-color: var(--accent-warm);
+            color: var(--accent-warm);
+        }
+
+        /* ── Footer ────────────────────────────────────────────────── */
+        .footer {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem;
+            border-top: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .footer-text {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        /* ── Responsive ─────────────────────────────────────────────── */
+        @media (max-width: 1024px) {
+            .card-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .masthead {
+                padding: 2rem 1.25rem 1rem;
+            }
+
+            .masthead h1 {
+                font-size: 2.25rem;
+            }
+
+            .masthead-top {
+                flex-direction: column;
+                gap: 0.35rem;
+            }
+
+            .status-bar {
+                padding: 0.6rem 1.25rem;
+                flex-direction: column;
+                gap: 0.5rem;
+                align-items: flex-start;
+            }
+
+            .digest-container {
+                padding: 1.25rem;
+            }
+
+            .hero-section {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-card {
+                padding: 2rem 1.5rem 1.5rem;
+            }
+
+            .hero-rank {
+                font-size: 5rem;
+            }
+
+            .hero-title {
+                font-size: 1.35rem;
+            }
+
+            .secondary-hero {
+                padding: 1.25rem;
+                gap: 1.25rem;
+            }
+
+            .secondary-rank {
+                font-size: 2.5rem;
+            }
+
+            .secondary-title {
+                font-size: 1.1rem;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card-rank {
+                font-size: 1.15rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .masthead h1 {
+                font-size: 1.8rem;
+            }
+
+            .hero-rank {
+                font-size: 4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Masthead -->
+    <header class="masthead">
+        <div class="masthead-top">
+            <h1>Signal</h1>
+            <span class="masthead-date" id="date-display"></span>
+        </div>
+        <hr class="masthead-rule">
+        <p class="masthead-tagline">The day's best — ranked, finite, yours to close.</p>
+    </header>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="status-bar" style="display: none;">
+        <div class="status-sources" id="status-sources"></div>
+        <div class="status-actions">
+            <span id="cache-time"></span>
+            <button id="refresh-btn" onclick="loadDigest(true)">Refresh</button>
+        </div>
+    </div>
+
+    <!-- Content Area -->
+    <main class="digest-container" id="main-content">
+        <div class="loading-container" id="loading-state">
+            <div class="loading-text"><span class="loading-dots">Fetching today's signal</span></div>
+            <div class="loading-subtext" id="loading-status">Reaching out to sources…</div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p class="footer-text">30 items · no algorithm · no notifications · finite by design</p>
+    </footer>
+
+    <script>
+        // ── Config ─────────────────────────────────────────────────
+        const SLOW_THRESHOLD_MS = 5000;
+        const ABORT_TIMEOUT_MS  = 12000;
+
+        // ── Read State (localStorage) ──────────────────────────────
+        const READ_KEY = 'signal_read_items';
+
+        function getReadItems() {
+            try {
+                return JSON.parse(localStorage.getItem(READ_KEY) || '{}');
+            } catch { return {}; }
+        }
+
+        function markAsRead(url) {
+            const read = getReadItems();
+            read[url] = Date.now();
+            // Keep only last 500 entries to prevent unbounded growth
+            const entries = Object.entries(read);
+            if (entries.length > 500) {
+                entries.sort((a, b) => b[1] - a[1]);
+                const trimmed = Object.fromEntries(entries.slice(0, 500));
+                localStorage.setItem(READ_KEY, JSON.stringify(trimmed));
+            } else {
+                localStorage.setItem(READ_KEY, JSON.stringify(read));
+            }
+        }
+
+        function isRead(url) {
+            return url in getReadItems();
+        }
+
+        // ── HTML Entity Decode ─────────────────────────────────────
+        function decodeEntities(text) {
+            const el = document.createElement('textarea');
+            el.innerHTML = text;
+            return el.value;
+        }
+
+        // ── Source Styling ─────────────────────────────────────────
+        function sourceClass(source) {
+            if (source === 'HackerNews') return 'hackernews';
+            if (source === 'YouTube') return 'youtube';
+            return 'reddit';
+        }
+
+        function sourceLabel(source) {
+            if (source === 'HackerNews') return 'Hacker News';
+            if (source === 'YouTube') return 'YouTube';
+            return source; // e.g. "r/technology"
+        }
+
+        // ── Format Numbers ─────────────────────────────────────────
+        function fmtNum(n) {
+            if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+            return String(n);
+        }
+
+        // ── Date Display ───────────────────────────────────────────
+        function setDateDisplay() {
+            const now = new Date();
+            const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('date-display').textContent = now.toLocaleDateString('en-IN', opts);
+        }
+
+        // ── Render Digest ──────────────────────────────────────────
+        function renderDigest(data) {
+            const main = document.getElementById('main-content');
+            const items = data.items || [];
+
+            if (items.length === 0) {
+                main.innerHTML = `
+                    <div class="error-container">
+                        <div class="error-title">Nothing today</div>
+                        <div class="error-detail">No items could be fetched from any source. Try refreshing in a few minutes.</div>
+                        <button id="error-retry-btn" onclick="loadDigest(true)">Try Again</button>
+                    </div>`;
+                return;
+            }
+
+            // Show status bar
+            const statusBar = document.getElementById('status-bar');
+            statusBar.style.display = 'flex';
+
+            // Sources loaded
+            const sourcesEl = document.getElementById('status-sources');
+            const allSources = ['HackerNews', 'Reddit', 'YouTube'];
+            const loaded = data.sources_loaded || [];
+            sourcesEl.innerHTML = allSources.map(s => {
+                const cls = sourceClass(s);
+                const active = loaded.includes(s);
+                return `<span class="source-badge">
+                    <span class="source-dot dot--${cls}" style="opacity: ${active ? 1 : 0.2}"></span>
+                    <span style="opacity: ${active ? 1 : 0.35}">${s}</span>
+                </span>`;
+            }).join('');
+
+            // Cache time
+            if (data.fetched_at) {
+                const t = new Date(data.fetched_at);
+                document.getElementById('cache-time').textContent =
+                    'cached ' + t.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            let html = '';
+
+            // ── Hero Cards (Items 1–2) ─────────────────────────────
+            if (items.length >= 2) {
+                html += '<div class="hero-section">';
+                for (let i = 0; i < 2; i++) {
+                    const it = items[i];
+                    const title = decodeEntities(it.title);
+                    const cls = sourceClass(it.source);
+                    const readCls = isRead(it.url) ? ' is-read' : '';
+                    html += `
+                    <div class="hero-card${readCls}" data-url="${it.url}">
+                        <span class="hero-rank">${it.rank}</span>
+                        <span class="hero-source source--${cls}">${sourceLabel(it.source)}</span>
+                        <a href="${it.url}" target="_blank" rel="noopener" class="hero-title"
+                           onclick="markAsRead('${it.url}')">${title}</a>
+                        <div class="hero-meta">${fmtNum(it.score)} pts · ${fmtNum(it.comments)} comments · score ${it.normalized_score}</div>
+                    </div>`;
+                }
+                html += '</div>';
+            }
+
+            // ── Secondary Hero (Item 3) ────────────────────────────
+            if (items.length >= 3) {
+                const it = items[2];
+                const title = decodeEntities(it.title);
+                const cls = sourceClass(it.source);
+                const readCls = isRead(it.url) ? ' is-read' : '';
+                html += `
+                <div class="secondary-hero${readCls}" data-url="${it.url}">
+                    <span class="secondary-rank">${it.rank}</span>
+                    <div class="secondary-content">
+                        <span class="secondary-source source--${cls}">${sourceLabel(it.source)}</span>
+                        <a href="${it.url}" target="_blank" rel="noopener" class="secondary-title"
+                           onclick="markAsRead('${it.url}')">${title}</a>
+                        <div class="secondary-meta">${fmtNum(it.score)} pts · ${fmtNum(it.comments)} comments · score ${it.normalized_score}</div>
+                    </div>
+                </div>`;
+            }
+
+            // ── Card Grid (Items 4–30) ─────────────────────────────
+            if (items.length > 3) {
+                html += '<hr class="section-divider">';
+                html += '<div class="section-label">Also notable</div>';
+                html += '<div class="card-grid">';
+                for (let i = 3; i < items.length; i++) {
+                    const it = items[i];
+                    const title = decodeEntities(it.title);
+                    const cls = sourceClass(it.source);
+                    const readCls = isRead(it.url) ? ' is-read' : '';
+                    html += `
+                    <div class="card${readCls}" data-url="${it.url}">
+                        <div class="card-header">
+                            <span class="card-rank">${it.rank}</span>
+                            <span class="card-source source--${cls}">${sourceLabel(it.source)}</span>
+                        </div>
+                        <a href="${it.url}" target="_blank" rel="noopener" class="card-title"
+                           onclick="markAsRead('${it.url}')">${title}</a>
+                        <div class="card-meta">${fmtNum(it.score)} pts · ${fmtNum(it.comments)} cmt</div>
+                    </div>`;
+                }
+                html += '</div>';
+            }
+
+            main.innerHTML = html;
+        }
+
+        // ── Load Digest ────────────────────────────────────────────
+        async function loadDigest(forceRefresh = false) {
+            const main = document.getElementById('main-content');
+            const statusBar = document.getElementById('status-bar');
+            const refreshBtn = document.getElementById('refresh-btn');
+
+            // Show loading
+            statusBar.style.display = 'none';
+            main.innerHTML = `
+                <div class="loading-container" id="loading-state">
+                    <div class="loading-text"><span class="loading-dots">Fetching today's signal</span></div>
+                    <div class="loading-subtext" id="loading-status">Reaching out to sources…</div>
+                </div>`;
+
+            if (refreshBtn) refreshBtn.disabled = true;
+
+            // Slow network feedback
+            const slowTimer = setTimeout(() => {
+                const el = document.getElementById('loading-status');
+                if (el) el.textContent = 'Taking longer than usual — sources may be slow…';
+            }, SLOW_THRESHOLD_MS);
+
+            // Abort timeout
+            const controller = new AbortController();
+            const abortTimer = setTimeout(() => controller.abort(), ABORT_TIMEOUT_MS);
+
+            try {
+                const url = '/api/digest' + (forceRefresh ? '?force_refresh=true' : '');
+                const resp = await fetch(url, { signal: controller.signal });
+
+                clearTimeout(slowTimer);
+                clearTimeout(abortTimer);
+
+                if (!resp.ok) {
+                    const errData = await resp.json().catch(() => ({}));
+                    throw new Error(errData.error || `Server returned ${resp.status}`);
+                }
+
+                const data = await resp.json();
+                renderDigest(data);
+            } catch (err) {
+                clearTimeout(slowTimer);
+                clearTimeout(abortTimer);
+
+                const isTimeout = err.name === 'AbortError';
+                main.innerHTML = `
+                    <div class="error-container">
+                        <div class="error-title">${isTimeout ? 'Request timed out' : 'Something went wrong'}</div>
+                        <div class="error-detail">${isTimeout
+                            ? 'The sources took too long to respond. This usually resolves on retry.'
+                            : err.message}</div>
+                        <button id="error-retry-btn" onclick="loadDigest(true)">Try Again</button>
+                    </div>`;
+            } finally {
+                if (refreshBtn) refreshBtn.disabled = false;
+            }
+        }
+
+        // ── Init ───────────────────────────────────────────────────
+        setDateDisplay();
+        loadDigest();
+    </script>
+</body>
+</html>
